@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="theme-color" content="#1D3F8F">
+<title>Carnet de crédit</title>
+<style>
+:root{
+  --paper:#FFFFFF; --page:#F2F5F9; --ink:#14213D; --ink-soft:#5B6782;
+  --blue:#1D3F8F; --rule:#D6E3F3; --margin:#C8323A; --paid:#1E7A4C;
+  --line:#E2E8F0; --on-blue:#FFFFFF;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#18222F; --page:#101822; --ink:#E8EEF7; --ink-soft:#9AA8BD;
+    --blue:#7FA6FF; --rule:#25344A; --margin:#F06A70; --paid:#5CC98F;
+    --line:#2A384C; --on-blue:#0E1A33;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--page);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px}
+header h1{font-size:20px;font-weight:700}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink-soft)}
+.icon-btn svg{width:22px;height:22px}
+.sheet{background:var(--paper);border-radius:14px;position:relative;overflow:hidden;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);
+  padding:20px 18px 18px 44px;margin:10px 0 18px}
+.sheet::before{content:"";position:absolute;left:28px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.75}
+.sheet .lbl{color:var(--ink-soft);font-size:15px;line-height:32px}
+.sheet .big{font-size:40px;font-weight:800;color:var(--blue);line-height:48px;letter-spacing:-.5px}
+.sheet .sub{color:var(--ink-soft);font-size:14px;line-height:32px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);margin-bottom:10px}
+.list{background:var(--paper);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--rule);color:var(--blue);display:grid;place-items:center;font-weight:700;flex:none}
+.row .who{flex:1;min-width:0}
+.row .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{font-size:13px;color:var(--ink-soft)}
+.amt{font-weight:700}
+.amt.due{color:var(--margin)}
+.amt.ok{color:var(--paid)}
+.empty{padding:32px 20px;text-align:center;color:var(--ink-soft)}
+.empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.back{display:flex;align-items:center;gap:4px;color:var(--blue);font-weight:600;padding:18px 0 6px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btn{padding:14px;border-radius:12px;font-weight:700;text-align:center}
+.btn.debt{background:var(--margin);color:#fff}
+.btn.pay{background:var(--paid);color:#fff}
+.btn.wa{grid-column:1/-1;background:var(--paper);color:var(--paid);border:1.5px solid var(--paid)}
+.btn.ghost{color:var(--margin);width:100%;margin-top:18px}
+.entry{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.entry:last-child{border-bottom:0}
+.entry .note{font-weight:500}
+.entry .date{font-size:13px;color:var(--ink-soft)}
+.entry .del{font-size:13px;color:var(--ink-soft);text-decoration:underline;margin-top:2px}
+h2{font-size:15px;color:var(--ink-soft);font-weight:600;margin:18px 4px 8px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));
+  background:var(--blue);color:var(--on-blue);padding:15px 26px;border-radius:30px;font-weight:700;box-shadow:0 6px 18px rgba(29,63,143,.35)}
+.sheet-modal{position:fixed;inset:0;background:rgba(10,16,28,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-modal.open{display:flex}
+.panel{background:var(--paper);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}}
+.panel h3{font-size:19px;margin-bottom:14px}
+.panel label{display:block;font-size:14px;color:var(--ink-soft);margin:10px 0 4px}
+.panel input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--page)}
+.panel .hint{font-size:12px;color:var(--ink-soft);margin-top:4px}
+.panel .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.panel .cancel{background:var(--page)}
+.panel .save{background:var(--blue);color:var(--on-blue)}
+.err{color:var(--margin);font-size:14px;margin-top:8px;min-height:1em}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:20px;font-size:14px;display:none;z-index:20}
+.warn{background:var(--margin);color:#fff;padding:10px 14px;border-radius:12px;margin-top:12px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<div class="sheet-modal" id="modal" role="dialog" aria-modal="true">
+  <div class="panel" id="panel"></div>
+</div>
+<script>
+const KEY = 'carnet-data';
+let data = { shop:'', currency:'F', clients:[] };
+let view = { page:'home', id:null, q:'' };
+let canSave = true;
+
+async function load(){
+  if (window.storage){
+    try{ const r = await window.storage.get(KEY,false); if(r && r.value) data = JSON.parse(r.value); }
+    catch(e){ if(e && e.code==='read_failed'){ canSave=false; } }
+    return;
+  }
+  try{ const v = localStorage.getItem(KEY); if(v) data = JSON.parse(v); }catch(e){}
+}
+async function save(){
+  if(!canSave) return;
+  const s = JSON.stringify(data);
+  try{
+    if(window.storage){ await window.storage.set(KEY,s,false); }
+    else { localStorage.setItem(KEY,s); }
+  }catch(e){ toast("Impossible d'enregistrer"); }
+}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' ' + (data.currency||'');
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const balance = c => c.entries.reduce((t,e)=> t + (e.type==='dette'? e.amount : -e.amount), 0);
+const initials = n => n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const dateFr = d => new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',2000); }
+const client = id => data.clients.find(c=>c.id===id);
+
+function render(){
+  if(view.page==='client' && client(view.id)) return renderClient(client(view.id));
+  view.page='home'; renderHome();
+}
+
+function renderHome(){
+  const total = data.clients.reduce((t,c)=>t+Math.max(0,balance(c)),0);
+  const owing = data.clients.filter(c=>balance(c)>0).length;
+  const q = view.q.toLowerCase();
+  const list = data.clients
+    .filter(c=>c.name.toLowerCase().includes(q) || (c.phone||'').includes(q))
+    .sort((a,b)=>balance(b)-balance(a));
+  $('#app').innerHTML = `
+    <header>
+      <h1>${esc(data.shop || 'Ma boutique')}</h1>
+      <button class="icon-btn" aria-label="Réglages" onclick="openSettings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+    <div class="sheet">
+      <div class="lbl">On vous doit</div>
+      <div class="big num">${fmt(total)}</div>
+      <div class="sub">${owing} client${owing>1?'s':''} avec un crédit</div>
+    </div>
+    <div class="warn" id="warn">Vos données n'ont pas pu être lues. Les modifications ne seront pas enregistrées pour ne rien effacer.</div>
+    ${data.clients.length ? `<input class="search" type="search" placeholder="Chercher un client" value="${esc(view.q)}" oninput="view.q=this.value;renderListOnly()">` : ''}
+    <div class="list" id="list">${listHTML(list)}</div>
+    <button class="fab" onclick="openClientForm()">+ Nouveau client</button>`;
+  if(!canSave) $('#warn').style.display='block';
+}
+function listHTML(list){
+  if(!data.clients.length) return `<div class="empty"><strong>Aucun client pour l'instant</strong>Ajoutez votre premier client pour noter ses crédits.</div>`;
+  if(!list.length) return `<div class="empty">Aucun client ne correspond à cette recherche.</div>`;
+  return list.map(c=>{ const b=balance(c); return `
+    <button class="row" onclick="openClient('${c.id}')">
+      <span class="avatar">${esc(initials(c.name))}</span>
+      <span class="who"><div class="name">${esc(c.name)}</div><div class="meta">${c.entries.length} opération${c.entries.length>1?'s':''}</div></span>
+      <span class="amt num ${b>0?'due':'ok'}">${b>0?fmt(b):'À jour'}</span>
+    </button>`}).join('');
+}
+function renderListOnly(){
+  const q=view.q.toLowerCase();
+  const list=data.clients.filter(c=>c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)).sort((a,b)=>balance(b)-balance(a));
+  $('#list').innerHTML=listHTML(list);
+}
+
+function renderClient(c){
+  const b = balance(c);
+  const entries = [...c.entries].sort((x,y)=>y.date-x.date);
+  $('#app').innerHTML = `
+    <button class="back" onclick="goHome()">‹ Clients</button>
+    <div class="sheet">
+      <div class="lbl">${esc(c.name)}${c.phone?' · '+esc(c.phone):''}</div>
+      <div class="big num" style="color:${b>0?'var(--margin)':'var(--paid)'}">${b>0?fmt(b):'À jour'}</div>
+      <div class="sub">${b>0?'reste à payer':(b<0?'avance de '+fmt(-b):'aucun crédit en cours')}</div>
+    </div>
+    <div class="actions">
+      <button class="btn debt" onclick="openEntry('dette')">+ Crédit</button>
+      <button class="btn pay" onclick="openEntry('paiement')">Paiement reçu</button>
+      ${b>0?`<button class="btn wa" onclick="remind()">Envoyer un rappel WhatsApp</button>`:''}
+    </div>
+    <h2>Historique</h2>
+    <div class="list">
+      ${entries.length? entries.map(e=>`
+        <div class="entry">
+          <div><div class="note">${esc(e.note || (e.type==='dette'?'Crédit':'Paiement'))}</div>
+            <div class="date">${dateFr(e.date)}</div>
+            <button class="del" onclick="delEntry('${e.id}')">Supprimer</button></div>
+          <div class="amt num ${e.type==='dette'?'due':'ok'}">${e.type==='dette'?'+':'−'} ${fmt(e.amount)}</div>
+        </div>`).join('') : `<div class="empty">Aucune opération. Notez un crédit ou un paiement.</div>`}
+    </div>
+    <button class="btn ghost" onclick="delClient()">Supprimer ce client</button>`;
+  window.scrollTo(0,0);
+}
+
+function goHome(){ view={page:'home',id:null,q:''}; render(); }
+function openClient(id){ view={page:'client',id,q:''}; render(); }
+
+function modal(html){ $('#panel').innerHTML=html; $('#modal').classList.add('open'); setTimeout(()=>{const i=$('#panel input'); if(i) i.focus();},50); }
+function closeModal(){ $('#modal').classList.remove('open'); }
+$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+
+function openClientForm(){
+  modal(`<h3>Nouveau client</h3>
+    <label for="f-name">Nom</label><input id="f-name" autocomplete="off" placeholder="Ex : Mamadou Bah">
+    <label for="f-phone">Numéro WhatsApp (facultatif)</label><input id="f-phone" type="tel" inputmode="tel" placeholder="Ex : 224 621 23 45 67">
+    <div class="hint">Mettez l'indicatif du pays au début, sans le +.</div>
+    <div class="err" id="err"></div>
+    <div class="row-btns"><button class="btn cancel" onclick="closeModal()">Annuler</button><button class="btn save" onclick="addClient()">Ajouter</button></div>`);
+}
+async function addClient(){
+  const name=$('#f-name').value.trim(), phone=$('#f-phone').value.replace(/[^\d]/g,'');
+  if(!name){ $('#err').textContent='Écrivez le nom du client.'; return; }
+  const c={id:uid(),name,phone,entries:[]};
+  data.clients.push(c); closeModal(); await save(); openClient(c.id); toast('Client ajouté');
+}
+
+function openEntry(type){
+  const t = type==='dette';
+  modal(`<h3>${t?'Nouveau crédit':'Paiement reçu'}</h3>
+    <label for="f-amt">Montant (${esc(data.currency)})</label><input id="f-amt" type="number" inputmode="numeric" min="0" placeholder="0">
+    <label for="f-note">${t?'Ce qui a été pris (facultatif)':'Note (facultatif)'}</label><input id="f-note" autocomplete="off" placeholder="${t?'Ex : 2 sacs de riz':'Ex : payé en espèces'}">
+    <div class="err" id="err"></div>
+    <div class="row-btns"><button class="btn cancel" onclick="closeModal()">Annuler</button><button class="btn save" onclick="addEntry('${type}')">Enregistrer</button></div>`);
+}
+async function addEntry(type){
+  const amount=parseFloat($('#f-amt').value);
+  if(!amount || amount<=0){ $('#err').textContent='Écrivez un montant plus grand que 0.'; return; }
+  client(view.id).entries.push({id:uid(),type,amount,note:$('#f-note').value.trim(),date:Date.now()});
+  closeModal(); await save(); render(); toast(type==='dette'?'Crédit enregistré':'Paiement enregistré');
+}
+async function delEntry(eid){
+  if(!confirm('Supprimer cette opération ?')) return;
+  const c=client(view.id); c.entries=c.entries.filter(e=>e.id!==eid); await save(); render();
+}
+async function delClient(){
+  const c=client(view.id);
+  if(!confirm(`Supprimer ${c.name} et tout son historique ?`)) return;
+  data.clients=data.clients.filter(x=>x.id!==c.id); await save(); goHome(); toast('Client supprimé');
+}
+
+function remind(){
+  const c=client(view.id), b=balance(c);
+  const shop = data.shop || 'votre boutique';
+  const msg = `Bonjour ${c.name}, c'est ${shop}. Petit rappel : il reste ${fmt(b)} à payer sur votre crédit. Merci de passer régler quand vous pouvez.`;
+  window.open(`https://wa.me/${c.phone||''}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+function openSettings(){
+  modal(`<h3>Réglages</h3>
+    <label for="f-shop">Nom de la boutique</label><input id="f-shop" value="${esc(data.shop)}" placeholder="Ex : Boutique Diallo">
+    <label for="f-cur">Monnaie</label><input id="f-cur" value="${esc(data.currency)}" placeholder="Ex : GNF, FCFA, €">
+    <div class="row-btns"><button class="btn cancel" onclick="closeModal()">Annuler</button><button class="btn save" onclick="saveSettings()">Enregistrer</button></div>`);
+}
+async function saveSettings(){
+  data.shop=$('#f-shop').value.trim(); data.currency=$('#f-cur').value.trim()||'F';
+  closeModal(); await save(); render(); toast('Réglages enregistrés');
+}
+
+load().then(render);
+</script>
+</body>
+</html>
